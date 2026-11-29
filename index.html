@@ -182,6 +182,18 @@
                 <button id="portable-import-btn" class="game-pick-btn" type="button">Import OPFS ZIP</button>
                 <button id="portable-export-btn" class="game-pick-btn" type="button">Export OPFS ZIP</button>
               </div>
+              <div class="resource-mode-row" aria-label="Game resource modes">
+                <div class="resource-mode-current">
+                  <span class="resource-mode-label">ORIGINAL MODE</span>
+                  <strong>Import and store game files in this browser</strong>
+                  <span class="resource-mode-description">The existing folder, ZIP and OPFS import workflow.</span>
+                </div>
+                <button class="resource-mode-upcoming" type="button" disabled aria-disabled="true">
+                  <span class="resource-mode-label">ON-DEMAND MODE</span>
+                  <strong>Read game files directly from a USB drive</strong>
+                  <span class="resource-mode-status">IN DEVELOPMENT</span>
+                </button>
+              </div>
               <input type="file" id="portable-zip-input" class="game-input" accept=".zip,application/zip" />
             </div>
 
@@ -279,6 +291,47 @@
               <span id="disclaimer-sources">Only use files you have permission to use. This project does not provide or distribute GTA VC game assets and is still experimental. If you do not have GTA VC game files, ask the developer about an authorized USB copy.</span>
             </span>
           </div>
+
+          <section class="requirements-panel" aria-labelledby="requirements-title">
+            <div class="requirements-heading">
+              <span class="requirements-kicker">PC HARDWARE</span>
+              <h2 id="requirements-title">RECOMMENDED COMPUTER REQUIREMENTS</h2>
+              <p>For a smoother browser experience. These are project estimates, not official Rockstar requirements.</p>
+            </div>
+            <div class="requirements-grid">
+              <div class="requirement-item">
+                <span>PROCESSOR</span>
+                <strong>Modern 4-core CPU</strong>
+                <small>Intel Core i5 / AMD Ryzen 5 class or better</small>
+              </div>
+              <div class="requirement-item">
+                <span>MEMORY</span>
+                <strong>8 GB RAM or more</strong>
+                <small>4 GB may work, but can be unstable</small>
+              </div>
+              <div class="requirement-item">
+                <span>GRAPHICS</span>
+                <strong>WebGL 2.0 support</strong>
+                <small>Updated integrated graphics or dedicated GPU</small>
+              </div>
+              <div class="requirement-item">
+                <span>BROWSER</span>
+                <strong>Latest 64-bit Chrome or Edge</strong>
+                <small>Hardware acceleration enabled</small>
+              </div>
+              <div class="requirement-item">
+                <span>STORAGE</span>
+                <strong>At least 3 GB free space</strong>
+                <small>More space may be needed for imported game files and browser data</small>
+              </div>
+              <div class="requirement-item">
+                <span>DISPLAY</span>
+                <strong>1280 × 720 or higher</strong>
+                <small>Lower in-game resolution can help slower computers</small>
+              </div>
+            </div>
+            <p class="requirements-footnote">Actual performance depends on the device, browser, graphics driver and game settings. Chromebooks and low-memory devices may need reduced resolution and graphics settings.</p>
+          </section>
 
           <div
             class="developed-by"
