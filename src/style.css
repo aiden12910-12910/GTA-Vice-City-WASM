@@ -2117,3 +2117,140 @@ body.gameIsStarted .loading-screen { top: 44px !important; height: calc(100dvh -
 .vc-topbar-debug { flex: 0 0 auto; margin-left: auto; color: #9aa4b2; font: 11px Arial, sans-serif; white-space: nowrap; }
 .vc-topbar-fullscreen { margin-left: 0 !important; }
 .vc-setting-row input[type="range"] { width: calc(100% - 28px) !important; max-width: calc(100% - 28px); margin: 0 14px; }
+
+
+/* Resource mode selector and prominent PC requirements */
+.resource-mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.resource-mode-current,
+.resource-mode-upcoming {
+  min-width: 0;
+  min-height: 118px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  padding: 14px;
+  border: 1px solid #354557;
+  border-radius: 8px;
+  background: #171d25;
+  color: #e8edf5;
+  text-align: left;
+  font: inherit;
+}
+.resource-mode-current {
+  border-color: rgba(77,163,255,.48);
+  background: rgba(77,163,255,.07);
+}
+.resource-mode-upcoming {
+  cursor: not-allowed;
+  opacity: .78;
+  border-style: dashed;
+}
+.resource-mode-upcoming:disabled {
+  color: #e8edf5;
+  opacity: .78;
+}
+.resource-mode-label,
+.requirements-kicker {
+  color: #70b6ff;
+  font-size: .72rem;
+  font-weight: 850;
+  letter-spacing: .13em;
+}
+.resource-mode-current strong,
+.resource-mode-upcoming strong {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.resource-mode-description {
+  color: #9aa4b2;
+  font-size: .78rem;
+  line-height: 1.45;
+}
+.resource-mode-status {
+  margin-top: 2px;
+  color: #e8b339;
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: .1em;
+}
+.requirements-panel {
+  padding: 22px;
+  border: 1px solid #354557;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #17202b, #101318 72%);
+  text-align: left;
+}
+.requirements-heading h2 {
+  margin: 7px 0 8px;
+  color: #f1f6fd;
+  font-size: clamp(1.3rem, 2.3vw, 1.85rem);
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: .015em;
+}
+.requirements-heading p,
+.requirements-footnote {
+  margin: 0;
+  color: #aab5c3;
+  font-size: .92rem;
+  line-height: 1.6;
+}
+.requirements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.requirement-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid #2b3948;
+  border-radius: 7px;
+  background: rgba(255,255,255,.025);
+}
+.requirement-item > span {
+  color: #8fbdec;
+  font-size: .72rem;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.requirement-item strong {
+  color: #f0f5fb;
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  line-height: 1.3;
+}
+.requirement-item small {
+  color: #9aa4b2;
+  font-size: .82rem;
+  line-height: 1.45;
+}
+.requirements-footnote {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #2b3542;
+  font-size: .84rem;
+}
+@media (max-width: 560px) {
+  .resource-mode-row,
+  .requirements-grid {
+    grid-template-columns: 1fr;
+  }
+  .resource-mode-current,
+  .resource-mode-upcoming {
+    min-height: 104px;
+  }
+  .requirements-panel {
+    padding: 16px;
+  }
+}
