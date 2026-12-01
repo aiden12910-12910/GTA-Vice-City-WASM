@@ -17,6 +17,7 @@ import {
   READY_MARKER,
 } from "./convert/layout.js";
 import { exportPortableOPFSBackup } from "./convert/portable.js";
+import OnDemandWorker from "./convert/ondemand-worker.js?worker&inline";
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -542,7 +543,7 @@ async function initSetupFlow() {
     setStorageStatus("status.missing", "missing");
     setRawText(selectedFileName, handle.name || "Selected USB folder");
 
-    const worker = new Worker(new URL("./convert/ondemand-worker.js", import.meta.url), { type: "module" });
+    const worker = new OnDemandWorker();
     activeOnDemandWorker = worker;
 
     const fail = (message) => {
