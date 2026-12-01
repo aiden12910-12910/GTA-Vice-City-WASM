@@ -27,61 +27,7 @@ export async function directoryHandleSource(root, onProgress) {
     }
   }
 
-  // Windows/Chromium can omit a file from directory iteration even though
-  // the file is visible in Explorer. Re-open handling.cfg by its directory
-  // handle as a fallback instead of incorrectly reporting it as missing.
-  const marker = [...files.values()].find(({ path }) =>
-    /(^|[\\/])models[\\/]gta3\.img$/i.test(path)
-  );
-  if (marker) {
-    const markerPath = marker.path.replace(/\\/g, "/");
-    const gameRoot = markerPath.slice(0, markerPath.lastIndexOf("/models/") + 1);
-    const handlingPath = gameRoot + "data/handling.cfg";
 
-    if (!files.has(handlingPath.toLowerCase())) {
-      const parts = (gameRoot + "data").split("/").filter(Boolean);
-      let directory = root;
-      for (const part of parts) {
-        try {
-          directory = await directory.getDirectoryHandle(part);
-        } catch (directError) {
-          let match = null;
-          for await (const [name, handle] of directory.entries()) {
-            if (handle.kind === "directory" && name.toLowerCase() === part.toLowerCase()) {
-              match = handle;
-              break;
-            }
-          }
-          if (!match) throw directError;
-          directory = match;
-        }
-      }
-
-      let handlingHandle;
-      try {
-        handlingHandle = await directory.getFileHandle("handling.cfg");
-      } catch (directError) {
-        for await (const [name, handle] of directory.entries()) {
-          if (handle.kind === "file" && name.toLowerCase() === "handling.cfg") {
-            handlingHandle = handle;
-            break;
-          }
-        }
-        if (!handlingHandle) {
-          throw new Error("Could not directly open data/handling.cfg: " + (directError?.message || String(directError)));
-        }
-      }
-
-      const handlingFile = await handlingHandle.getFile();
-      files.set(handlingPath.toLowerCase(), {
-        path: handlingPath,
-        handle: handlingHandle,
-        size: handlingFile.size,
-      });
-      count++;
-      onProgress?.(count, handlingPath);
-    }
-  }
   onProgress?.(count, "");
   const entryFor = (path) => {
     const entry = files.get(String(path).toLowerCase());
