@@ -62,7 +62,7 @@ export async function validateInstall(index, hash) {
 
 // emit(kind, path, bytes) with kind "data" (package) or "fetched".
 // skipFetched: fetched files already written by an interrupted import.
-export async function convertInstall({ source, index, readRevcFile, emit, onProgress, skipFetched = 0 }) {
+export async function convertInstall({ source, index, readRevcFile, emit, onProgress, skipFetched = 0, includeFetched = true }) {
   const real = (p) => {
     const r = index.get(p);
     if (!r) throw new Error(`missing file in the game folder: ${p}`);
@@ -93,7 +93,10 @@ export async function convertInstall({ source, index, readRevcFile, emit, onProg
   // the first ones without doing their work.
   let fetchedCount = 0;
   const fetched = async (path, produce) => {
-    if (fetchedCount++ >= skipFetched) await emit("fetched", path, await produce());
+    const current = fetchedCount++;
+    if (includeFetched && current >= skipFetched) {
+      await emit("fetched", path, await produce());
+    }
     tick();
   };
 

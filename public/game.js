@@ -8,7 +8,10 @@ const params = new URLSearchParams(window.location.search);
 
 // Base URLs
 // The engine binary requests /vcsky/ files by absolute URL; keep them same-origin.
-const replaceFetch = (str) => str.replace(/^https?:\/\/[^/]+\/vcsky\//, "/vcsky/")
+const replaceFetch = (str) => {
+    const local = str.replace(/^https?:\/\/[^/]+(?=\/vcsky\/)/, "");
+    return window.__vcOnDemandMode ? local.replace(/^\/vcsky\//, "/vcsky-usb/") : local;
+}
 const replaceBR = "/vcbr/"
 
 // Browser settings are stored separately from the game's own reVC configuration.
@@ -138,6 +141,11 @@ const data_index = `${replaceBR}vc-sky-en-v6.json`;
 wasm_content = 'engine/vc-sky-en-v6.wasm';
 
 async function loadData() {
+    if (window.__vcOnDemandPackage) {
+        window.DATA_PACKAGE = window.__vcOnDemandPackage.index;
+        return new Uint8Array(window.__vcOnDemandPackage.data);
+    }
+
     const indexResponse = await fetch(data_index, { cache: 'no-store' });
     if (!indexResponse.ok) {
         throw new Error("Failed to load data index: " + indexResponse.status + " " + indexResponse.url);

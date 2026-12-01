@@ -2149,13 +2149,24 @@ body.gameIsStarted .loading-screen { top: 44px !important; height: calc(100dvh -
   background: rgba(77,163,255,.07);
 }
 .resource-mode-upcoming {
-  cursor: not-allowed;
-  opacity: .78;
-  border-style: dashed;
+  cursor: pointer;
+  opacity: 1;
+  border-style: solid;
+  border-color: rgba(232,179,57,.55);
+  transition: border-color .16s ease, background .16s ease, transform .16s ease;
+}
+.resource-mode-upcoming:hover:not(:disabled) {
+  border-color: #e8b339;
+  background: #202936;
+  transform: translateY(-1px);
+}
+.resource-mode-upcoming:focus-visible {
+  outline: 2px solid #70b6ff;
+  outline-offset: 3px;
 }
 .resource-mode-upcoming:disabled {
-  color: #e8edf5;
-  opacity: .78;
+  cursor: wait;
+  opacity: .65;
 }
 .resource-mode-label,
 .requirements-kicker {
