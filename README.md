@@ -30,11 +30,11 @@ Your imported data persists between sessions so you only need to import once unl
 
 ### USB On-Demand mode (experimental)
 
-On a supported desktop browser, choose **On-Demand Mode** and select the folder that contains the PC game's `models`, `data`, `Audio` and `TEXT` directories. Grant read-only access and keep the USB drive connected while playing. Select the folder again after a page reload.
+Choose **On-Demand Mode** and select the PC game folder using the browser's folder picker. The page keeps references to the selected files and reads file contents only when preparing the core package or when the game requests an additional asset. Keep the USB drive connected while playing and select the folder again after a page reload.
 
 This mode does not copy game assets into OPFS. There is one important engine limitation: the prebuilt WASM engine still requires the 1,940 core package entries to be prepared in RAM at launch. Other IMG and audio assets are read from the selected folder when the engine requests them. This is a hybrid USB mode, not full lazy loading of every file. If the core package does not fit in available memory, use Original Mode or a device with more RAM.
 
-USB On-Demand requires a current desktop Chrome or Edge browser on HTTPS with the File System Access API. Original Mode remains available and unchanged.
+USB On-Demand requires a current desktop browser that supports folder selection with `webkitdirectory`. Original Mode remains available and unchanged.
 
 The site only hosts the engine (`public/engine/`) and a few files from the reVC project (`public/revc/`), such as controller button icons and `revc.ini`. Everything from the game comes from your own install.
 
