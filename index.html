@@ -11,8 +11,8 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="theme-color" content="#05060a" />
-    <script type="module" crossorigin src="/assets/index-C3-icrle.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DKLerWkR.css">
+    <script type="module" crossorigin src="/assets/index-DybyTgSS.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DoE4sZ9N.css">
   </head>
 
   <body
@@ -188,10 +188,11 @@
                   <strong>Import and store game files in this browser</strong>
                   <span class="resource-mode-description">The existing folder, ZIP and OPFS import workflow.</span>
                 </div>
-                <button class="resource-mode-upcoming" type="button" disabled aria-disabled="true">
+                <button id="on-demand-mode-btn" class="resource-mode-upcoming" type="button">
                   <span class="resource-mode-label">ON-DEMAND MODE</span>
-                  <strong>Read game files directly from a USB drive</strong>
-                  <span class="resource-mode-status">IN DEVELOPMENT</span>
+                  <strong>Use game files directly from a USB folder</strong>
+                  <span class="resource-mode-description">No game files are copied into OPFS. The 1,940 core files are still prepared in RAM; additional assets are read from USB only when requested.</span>
+                  <span class="resource-mode-status">EXPERIMENTAL — SELECT USB FOLDER</span>
                 </button>
               </div>
               <input type="file" id="portable-zip-input" class="game-input" accept=".zip,application/zip" />

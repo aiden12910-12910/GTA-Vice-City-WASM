@@ -38,6 +38,11 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', event => {
     const url = new URL(event.request.url);
     const path = url.pathname;
+    if (path.startsWith('/vcsky-usb/fetched/') && event.request.method === 'GET') {
+        event.respondWith(serveOnDemandFromPage(event, path));
+        return;
+    }
+
     if ((path.startsWith('/vcsky/') || path.startsWith('/vcbr/')) &&
         (event.request.method === 'GET' || event.request.method === 'HEAD')) {
         event.respondWith(serveFromOPFS(event.request, path));
@@ -137,6 +142,59 @@ async function serveFromOPFS(request, pathname) {
     } catch (error) {
         return new Response('Not found', { status: 404 });
     }
+}
+
+async function serveOnDemandFromPage(event, pathname) {
+    const client = event.clientId ? await self.clients.get(event.clientId) : null;
+    if (!client) {
+        return new Response('On-Demand USB source page is unavailable', { status: 503 });
+    }
+
+    const assetPath = pathname.slice('/vcsky-usb/fetched/'.length);
+    if (!assetPath || assetPath.split('/').some((part) => !part || part === '.' || part === '..')) {
+        return new Response('Invalid USB asset path', { status: 400 });
+    }
+
+    const channel = new MessageChannel();
+    return new Promise((resolve) => {
+        let settled = false;
+        const finish = (response) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            channel.port1.close();
+            resolve(response);
+        };
+        const timer = setTimeout(() => {
+            finish(new Response('USB asset read timed out', { status: 504 }));
+        }, 120000);
+
+        channel.port1.onmessage = (messageEvent) => {
+            const result = messageEvent.data || {};
+            if (result.error) {
+                finish(new Response(String(result.error), { status: result.status || 404 }));
+                return;
+            }
+            if (!(result.bytes instanceof ArrayBuffer)) {
+                finish(new Response('Invalid USB asset response', { status: 502 }));
+                return;
+            }
+            const filename = assetPath.split('/').pop();
+            const headers = buildHeaders(filename, result.bytes.byteLength);
+            headers.delete('Accept-Ranges');
+            headers.set('Cache-Control', 'no-store');
+            finish(new Response(result.bytes, { status: 200, headers }));
+        };
+        channel.port1.onmessageerror = () => {
+            finish(new Response('USB asset response could not be decoded', { status: 502 }));
+        };
+
+        try {
+            client.postMessage({ type: 'VC_ONDEMAND_READ', path: assetPath }, [channel.port2]);
+        } catch (error) {
+            finish(new Response(error.message || 'Could not contact the USB reader', { status: 503 }));
+        }
+    });
 }
 
 self.addEventListener('message', async event => {
