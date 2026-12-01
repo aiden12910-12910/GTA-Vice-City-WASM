@@ -131,8 +131,20 @@
           <div
             id="setup-overlay"
           >
-            <div id="storage-status" class="storage-status" data-i18n="setup.checking">
-              Checking local game files…
+            <div id="storage-status" class="storage-status" data-state="missing">
+              Checking browser storage and USB session…
+            </div>
+            <div class="resource-status-grid" aria-label="Game source status">
+              <div class="resource-status-card">
+                <span class="resource-status-kicker">ORIGINAL MODE · BROWSER STORAGE</span>
+                <strong id="opfs-source-status">Checking…</strong>
+                <small>Persistent copy saved in this browser (OPFS)</small>
+              </div>
+              <div class="resource-status-card">
+                <span class="resource-status-kicker">USB ON-DEMAND · RAM SESSION</span>
+                <strong id="usb-source-status">Not connected</strong>
+                <small>Temporary session; disconnecting releases its RAM data</small>
+              </div>
             </div>
             <h2 data-i18n="setup.title">Setup</h2>
             <p data-i18n="setup.note">
@@ -170,31 +182,48 @@
                 accept=".zip,application/zip"
               />
 
-              <button
-                id="reset-files-btn"
-                class="reset-btn"
-                type="button"
-                data-i18n="setup.resetFiles"
-              >
-                Delete game
-              </button>
-              <div class="portable-actions">
-                <button id="portable-import-btn" class="game-pick-btn" type="button">Import OPFS ZIP</button>
-                <button id="portable-export-btn" class="game-pick-btn" type="button">Export OPFS ZIP</button>
-              </div>
               <div class="resource-mode-row" aria-label="Game resource modes">
-                <div class="resource-mode-current">
+                <button id="original-mode-btn" class="resource-mode-current" type="button" aria-pressed="true">
                   <span class="resource-mode-label">ORIGINAL MODE</span>
-                  <strong>Import and store game files in this browser</strong>
-                  <span class="resource-mode-description">The existing folder, ZIP and OPFS import workflow.</span>
-                </div>
+                  <strong>Use the browser copy</strong>
+                  <span class="resource-mode-description">Import a folder or ZIP once. The game stays saved in this browser.</span>
+                  <span id="original-mode-status" class="resource-mode-status">SELECT AS LAUNCH SOURCE</span>
+                </button>
                 <button id="on-demand-mode-btn" class="resource-mode-upcoming" type="button">
                   <span class="resource-mode-label">ON-DEMAND MODE</span>
                   <strong>Use game files directly from a USB folder</strong>
                   <span class="resource-mode-description">No game files are copied into OPFS. The 1,940 core files are still prepared in RAM; additional assets are read from USB only when requested.</span>
-                  <span class="resource-mode-status">EXPERIMENTAL — SELECT USB FOLDER</span>
+                  <span id="on-demand-mode-status" class="resource-mode-status">CONNECT USB FOLDER</span>
                 </button>
               </div>
+              <div class="launch-source-panel">
+                <label for="launch-source-select">PLAY USING</label>
+                <select id="launch-source-select" class="launch-source-select">
+                  <option value="opfs">Original Mode — Browser copy (OPFS)</option>
+                  <option value="usb">USB On-Demand — USB folder + RAM</option>
+                </select>
+                <p id="launch-source-note">Choose which available game source Start should use.</p>
+              </div>
+
+              <div class="portable-tools">
+                <span class="portable-tools-label">PORTABLE BROWSER BACKUP</span>
+                <div class="portable-actions">
+                  <button id="portable-import-btn" class="game-pick-btn" type="button">Import OPFS ZIP</button>
+                  <button id="portable-export-btn" class="game-pick-btn" type="button">Export OPFS ZIP</button>
+                </div>
+              </div>
+
+              <div class="source-management">
+                <button id="source-management-toggle" class="reset-btn" type="button" aria-expanded="false">
+                  Manage game sources
+                </button>
+                <div id="source-cleanup-panel" class="source-cleanup-panel" hidden>
+                  <p><strong>Choose what to remove.</strong> USB files are never deleted by this page.</p>
+                  <button id="delete-opfs-btn" class="source-delete-btn" type="button">Delete browser game copy (OPFS)</button>
+                  <button id="disconnect-usb-btn" class="source-disconnect-btn" type="button">Disconnect USB session and release RAM</button>
+                </div>
+              </div>
+
               <input type="file" id="portable-zip-input" class="game-input" accept=".zip,application/zip" />
             </div>
 
