@@ -28,6 +28,12 @@ Only use files you have permission to use. This project does not provide or dist
 
 Your imported data persists between sessions so you only need to import once unless you clear browser storage.
 
+The setup panel shows the two sources separately:
+- **Original Mode — Browser copy (OPFS):** a persistent game package saved by this browser.
+- **USB On-Demand — RAM session:** a temporary session created from a selected folder; it is not an OPFS install.
+
+Choose the source in **Play using** before pressing **Start**. **Manage game sources** separates deleting the browser copy from disconnecting the USB session. Disconnecting USB releases the temporary RAM package and does not delete anything from the USB drive.
+
 ### USB On-Demand mode (experimental)
 
 Choose **On-Demand Mode** and select the PC game folder using the browser's folder picker. The page keeps references to the selected files and reads file contents only when preparing the core package or when the game requests an additional asset. Keep the USB drive connected while playing and select the folder again after a page reload.
