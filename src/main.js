@@ -286,6 +286,7 @@ async function initSetupFlow() {
   const overlay = document.getElementById("setup-overlay");
   const zipInput = document.getElementById("game-zip-input");
   const folderInput = document.getElementById("game-folder-input");
+  const onDemandFolderInput = document.getElementById("on-demand-folder-input");
   const dropZone = document.getElementById("game-drop");
   const folderBtn = document.getElementById("game-folder-btn");
   const zipBtn = document.getElementById("game-zip-btn");
@@ -307,6 +308,7 @@ async function initSetupFlow() {
     !overlay ||
     !zipInput ||
     !folderInput ||
+    !onDemandFolderInput ||
     !dropZone ||
     !folderBtn ||
     !zipBtn ||
@@ -374,6 +376,7 @@ async function initSetupFlow() {
     importing = value;
     zipInput.disabled = value;
     folderInput.disabled = value;
+    onDemandFolderInput.disabled = value;
     portableZipInput.disabled = value;
     folderBtn.disabled = value;
     zipBtn.disabled = value;
@@ -497,38 +500,13 @@ async function initSetupFlow() {
   };
 
 
-  const startOnDemand = async () => {
-    if (importing) return;
-    if (typeof window.showDirectoryPicker !== "function") {
-      showError("errors.generic", {
-        message: "USB On-Demand access requires desktop Chrome or Edge on HTTPS. Use Original Mode in this browser.",
-      });
-      return;
-    }
+  const startOnDemand = (selectedFiles, folderName) => {
+    if (importing || !selectedFiles?.length) return;
 
-    let handle;
-    try {
-      // Keep the picker call directly inside this user-initiated click flow.
-      handle = await window.showDirectoryPicker({ id: "vc-game-files", mode: "read" });
-    } catch (error) {
-      if (error?.name !== "AbortError") {
-        showError("errors.generic", { message: error?.message || String(error) });
-      }
-      return;
-    }
-
-    try {
-      let permission = await handle.queryPermission({ mode: "read" });
-      if (permission !== "granted") {
-        permission = await handle.requestPermission({ mode: "read" });
-      }
-      if (permission !== "granted") {
-        throw new Error("Read permission was not granted for the selected USB folder.");
-      }
-    } catch (error) {
-      showError("errors.generic", { message: error?.message || String(error) });
-      return;
-    }
+    const entries = selectedFiles.map((file) => ({
+      path: file.webkitRelativePath || file.name,
+      file,
+    }));
 
     releaseOnDemandSource();
     errorBox.style.display = "none";
@@ -536,12 +514,12 @@ async function initSetupFlow() {
     progress.style.display = "block";
     const progressTitle = progress.querySelector(".setup-progress-title");
     if (progressTitle) setRawText(progressTitle, "Preparing USB On-Demand mode");
-    setRawText(progressLabel, "Scanning the selected USB folder...");
+    setRawText(progressLabel, "Indexing selected USB files...");
     progressPercent.textContent = "0%";
     progressBar.style.width = "0%";
     setPlayAvailability(false);
     setStorageStatus("status.missing", "missing");
-    setRawText(selectedFileName, handle.name || "Selected USB folder");
+    setRawText(selectedFileName, folderName || "Selected USB folder");
 
     const worker = new OnDemandWorker();
     activeOnDemandWorker = worker;
@@ -564,7 +542,7 @@ async function initSetupFlow() {
       const message = event.data || {};
       if (message.type === "progress") {
         if (message.phase === "indexing") {
-          setRawText(progressLabel, "Scanning USB folder — " + message.done + " files found");
+          setRawText(progressLabel, "Indexing selected USB folder — " + message.done + " files found");
           return;
         }
         if (message.phase === "checking") {
@@ -573,7 +551,7 @@ async function initSetupFlow() {
         }
         if (message.phase === "converting") {
           const percent = message.total > 0
-            ? Math.min(99, Math.max(0, Math.floor(message.done / message.total * 100)))
+            ? Math.min(99, Math.max(0, Math.floor((message.done / message.total) * 100)))
             : 0;
           progressBar.style.width = percent + "%";
           progressPercent.textContent = percent + "%";
@@ -600,18 +578,17 @@ async function initSetupFlow() {
         setImporting(false);
         const modeStatus = onDemandBtn.querySelector(".resource-mode-status");
         if (modeStatus) modeStatus.textContent = "USB SOURCE READY";
-        setRawText(selectedFileName, message.folderName || handle.name || "USB folder");
+        setRawText(selectedFileName, message.folderName || folderName || "USB folder");
         console.log("[on-demand] core package prepared in RAM:", message.bytes, "bytes");
       }
     };
 
     try {
-      worker.postMessage({ type: "prepare", handle });
+      worker.postMessage({ type: "prepare", entries, folderName });
     } catch (error) {
-      fail(error?.message || "Could not send the selected folder to the USB reader.");
+      fail(error?.message || "Could not send the selected folder files to the USB reader.");
     }
   };
-
 
   const runPortableImport = (file) => {
     if (!file || importing) return;
@@ -748,7 +725,15 @@ async function initSetupFlow() {
   // Windows files (for example, data/handling.cfg).
   const pickFolder = () => folderInput.click();
   folderBtn.addEventListener("click", pickFolder);
-  onDemandBtn.addEventListener("click", () => { void startOnDemand(); });
+  onDemandBtn.addEventListener("click", () => onDemandFolderInput.click());
+  onDemandFolderInput.addEventListener("change", () => {
+    const files = [...onDemandFolderInput.files];
+    onDemandFolderInput.value = "";
+    if (!files.length) return;
+    const firstPath = files[0].webkitRelativePath || files[0].name;
+    const folderName = firstPath.includes("/") ? firstPath.split("/")[0] : "Selected game folder";
+    startOnDemand(files, folderName);
+  });
   zipBtn.addEventListener("click", () => zipInput.click());
   portableImportBtn.addEventListener("click", () => portableZipInput.click());
   portableZipInput.addEventListener("change", () => {
