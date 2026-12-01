@@ -441,6 +441,8 @@ async function initSetupFlow() {
     deleteOpfsBtn.disabled = !opfsReady || busy;
     disconnectUsbBtn.disabled = !hasUsb || busy;
     sourceManagementToggle.disabled = busy;
+    originalModeBtn.disabled = busy;
+    launchSourceSelect.disabled = busy;
   };
 
   sourceManagementToggle.addEventListener("click", () => {
