@@ -6,7 +6,7 @@ import manifest from "./manifest.json" with { type: "json" };
 import { convertInstall, indexInstall, validateInstall } from "./plan.js";
 import { parseImgDir, parseSdt, pcm16, encodeMp3, decodeAdf, decodeWav } from "./formats.js";
 import { createPackageIndex } from "./layout.js";
-import { directoryHandleSource } from "./handle-source.js";
+import { fileListSource } from "./handle-source.js";
 
 const BASE = import.meta.env.BASE_URL;
 const IMGS = [
@@ -30,9 +30,9 @@ async function fetchRevcFiles() {
   return output;
 }
 
-async function prepare(handle) {
+async function prepare(entries, folderName) {
   postProgress("indexing", 0, 0, "Scanning the selected USB folder");
-  const source = await directoryHandleSource(handle, (done, path) => {
+  const source = await fileListSource(entries, (done, path) => {
     postProgress("indexing", done, 0, path);
   });
 
@@ -43,11 +43,6 @@ async function prepare(handle) {
 
   const { missing } = await validateInstall(install, null);
   if (missing.length) {
-    if (missing.includes("data/handling.cfg")) {
-      throw new Error(
-        "On-Demand mode is not supported for this Windows Chrome setup: Chrome blocks access to .cfg files through its folder-access safety rules. Your game file is present, but the browser will not expose it to this mode. Use Original Mode (Choose folder or ZIP) instead. This does not modify your USB files."
-      );
-    }
     throw new Error("The selected folder is missing required files: " + missing.join(", "));
   }
 
@@ -127,7 +122,7 @@ async function prepare(handle) {
 
   self.postMessage({
     type: "ready",
-    folderName: handle.name,
+    folderName,
     bytes: output.byteLength,
     index,
     data: output.buffer,
@@ -180,7 +175,7 @@ self.onmessage = async (event) => {
 
   if (message.type === "prepare") {
     try {
-      await prepare(message.handle);
+      await prepare(message.entries, message.folderName);
     } catch (error) {
       console.error("[on-demand] prepare failed:", error);
       self.postMessage({ type: "error", message: error?.message || String(error) });
