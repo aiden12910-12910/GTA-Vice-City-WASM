@@ -22,12 +22,17 @@ import OnDemandWorker from "./convert/ondemand-worker.js?worker&inline";
 const BASE = import.meta.env.BASE_URL;
 
 let activeOnDemandWorker = null;
+let activeOnDemandPackage = null;
+let activeOnDemandFolderName = "";
 
 function releaseOnDemandSource() {
   if (activeOnDemandWorker) activeOnDemandWorker.terminate();
   activeOnDemandWorker = null;
+  activeOnDemandPackage = null;
+  activeOnDemandFolderName = "";
   window.__vcOnDemandMode = false;
   window.__vcOnDemandPackage = null;
+  window.DATA_PACKAGE = null;
 }
 
 if ("serviceWorker" in navigator) {
@@ -299,10 +304,20 @@ async function initSetupFlow() {
   const progressPercent = document.getElementById("setup-progress-percent");
   const errorBox = document.getElementById("setup-error");
   const storageStatus = document.getElementById("storage-status");
+  const opfsSourceStatus = document.getElementById("opfs-source-status");
+  const usbSourceStatus = document.getElementById("usb-source-status");
   const selectedFileName = document.getElementById("selected-file-name");
   const clickToPlayButton = document.getElementById("click-to-play-button");
-  const resetFilesBtn = document.getElementById("reset-files-btn");
+  const originalModeBtn = document.getElementById("original-mode-btn");
+  const originalModeStatus = document.getElementById("original-mode-status");
   const onDemandBtn = document.getElementById("on-demand-mode-btn");
+  const onDemandModeStatus = document.getElementById("on-demand-mode-status");
+  const launchSourceSelect = document.getElementById("launch-source-select");
+  const launchSourceNote = document.getElementById("launch-source-note");
+  const sourceManagementToggle = document.getElementById("source-management-toggle");
+  const sourceCleanupPanel = document.getElementById("source-cleanup-panel");
+  const deleteOpfsBtn = document.getElementById("delete-opfs-btn");
+  const disconnectUsbBtn = document.getElementById("disconnect-usb-btn");
 
   if (
     !overlay ||
@@ -322,8 +337,19 @@ async function initSetupFlow() {
     !progressPercent ||
     !errorBox ||
     !storageStatus ||
+    !opfsSourceStatus ||
+    !usbSourceStatus ||
     !selectedFileName ||
-    !clickToPlayButton
+    !clickToPlayButton ||
+    !originalModeBtn ||
+    !originalModeStatus ||
+    !onDemandModeStatus ||
+    !launchSourceSelect ||
+    !launchSourceNote ||
+    !sourceManagementToggle ||
+    !sourceCleanupPanel ||
+    !deleteOpfsBtn ||
+    !disconnectUsbBtn
   ) {
     return;
   }
@@ -339,39 +365,140 @@ async function initSetupFlow() {
     storageStatus.dataset.state = state;
   };
 
-  const setPlayAvailability = (enabled) => {
-    window.__gtaGameReady = enabled;
-    const instanceStatus = document.getElementById("vc-instance-status");
-    const instanceLight = document.getElementById("vc-instance-light");
-    if (instanceStatus) instanceStatus.textContent = enabled ? "Assets ready — click Start to launch." : "Ready — provide assets and/or click Start.";
-    if (instanceLight) instanceLight.style.background = enabled ? "#3ecf6e" : "#e8b339";
-    clickToPlayButton.disabled = !enabled;
-    clickToPlayButton.classList.toggle("disabled", !enabled);
+  let importing = false;
+  let opfsReady = false;
+  let selectedLaunchSource = "opfs";
+
+  const usbReady = () => Boolean(activeOnDemandWorker && activeOnDemandPackage);
+
+  const applyLaunchSource = (source) => {
+    selectedLaunchSource = source === "usb" ? "usb" : "opfs";
+    launchSourceSelect.value = selectedLaunchSource;
+
+    if (selectedLaunchSource === "usb" && usbReady()) {
+      window.__vcOnDemandPackage = activeOnDemandPackage;
+      window.__vcOnDemandMode = true;
+      window.DATA_PACKAGE = activeOnDemandPackage.index;
+    } else {
+      window.__vcOnDemandPackage = null;
+      window.__vcOnDemandMode = false;
+      window.DATA_PACKAGE = null;
+    }
+    refreshSourceUI();
   };
 
-  if (resetFilesBtn) {
-    resetFilesBtn.addEventListener("click", async () => {
-      if (!confirm(t("setup.resetFilesConfirm"))) {
-        return;
-      }
-      resetFilesBtn.disabled = true;
-      setText(resetFilesBtn, "setup.resetting");
-      releaseOnDemandSource();
+  const refreshSourceUI = () => {
+    const hasUsb = usbReady();
+    const selectedReady = selectedLaunchSource === "usb" ? hasUsb : opfsReady;
+    const busy = importing;
+
+    opfsSourceStatus.textContent = opfsReady
+      ? "READY · Saved in this browser"
+      : "NOT IMPORTED";
+    opfsSourceStatus.dataset.state = opfsReady ? "ready" : "missing";
+
+    usbSourceStatus.textContent = hasUsb
+      ? "CONNECTED · " + (activeOnDemandFolderName || "USB folder")
+      : "NOT CONNECTED";
+    usbSourceStatus.dataset.state = hasUsb ? "ready" : "missing";
+
+    originalModeBtn.setAttribute("aria-pressed", String(selectedLaunchSource === "opfs"));
+    onDemandBtn.setAttribute("aria-pressed", String(selectedLaunchSource === "usb"));
+    originalModeStatus.textContent = selectedLaunchSource === "opfs"
+      ? (opfsReady ? "SELECTED · READY TO PLAY" : "SELECTED · IMPORT REQUIRED")
+      : (opfsReady ? "BROWSER COPY AVAILABLE" : "IMPORT FOLDER OR ZIP");
+    onDemandModeStatus.textContent = selectedLaunchSource === "usb"
+      ? (hasUsb ? "SELECTED · USB SESSION READY" : "SELECTED · CONNECT USB FOLDER")
+      : (hasUsb ? "USB SESSION CONNECTED" : "CONNECT USB FOLDER");
+
+    const summary = opfsReady && hasUsb
+      ? "Two sources are available. Choose which one Start should use."
+      : opfsReady
+        ? "Original Mode is saved in this browser. USB On-Demand is not connected."
+        : hasUsb
+          ? "USB On-Demand is connected for this session. Core game data is held in RAM, not OPFS."
+          : "No game source is ready. Import a folder/ZIP or connect a USB folder.";
+    storageStatus.textContent = summary;
+    storageStatus.dataset.state = selectedReady ? "ready" : "missing";
+
+    launchSourceNote.textContent = selectedLaunchSource === "usb"
+      ? (hasUsb
+        ? "Start will use the connected USB session. Keep the selected USB folder available while playing."
+        : "USB is not connected yet. Click the On-Demand card to select the game folder.")
+      : (opfsReady
+        ? "Start will load the saved browser copy from OPFS."
+        : "Original Mode is not imported yet. Use Choose folder, Choose .zip, or Import OPFS ZIP.");
+
+    const sourceName = selectedLaunchSource === "usb" ? "USB On-Demand" : "Original Mode";
+    const headerStatus = selectedReady
+      ? "Launch source: " + sourceName + " · Ready"
+      : "Launch source: " + sourceName + " · Not ready";
+    const instanceStatus = document.getElementById("vc-instance-status");
+    const instanceLight = document.getElementById("vc-instance-light");
+    if (instanceStatus) instanceStatus.textContent = headerStatus;
+    if (instanceLight) instanceLight.style.background = selectedReady ? "#3ecf6e" : "#e8b339";
+
+    window.__gtaGameReady = selectedReady && !busy;
+    clickToPlayButton.disabled = !selectedReady || busy;
+    clickToPlayButton.classList.toggle("disabled", !selectedReady || busy);
+    deleteOpfsBtn.disabled = !opfsReady || busy;
+    disconnectUsbBtn.disabled = !hasUsb || busy;
+    sourceManagementToggle.disabled = busy;
+  };
+
+  sourceManagementToggle.addEventListener("click", () => {
+    const open = sourceCleanupPanel.hidden;
+    sourceCleanupPanel.hidden = !open;
+    sourceManagementToggle.setAttribute("aria-expanded", String(open));
+    sourceManagementToggle.textContent = open ? "Close source manager" : "Manage game sources";
+  });
+
+  deleteOpfsBtn.addEventListener("click", async () => {
+    if (!opfsReady || importing) return;
+    const confirmed = confirm(
+      "Delete the browser-stored game copy (OPFS)? This does not delete saves or files on your USB drive."
+    );
+    if (!confirmed) return;
+
+    setImporting(true);
+    try {
       await clearGameFiles();
-      setStorageStatus("status.missing", "missing");
-      setPlayAvailability(false);
+      opfsReady = false;
+      if (selectedLaunchSource === "opfs" && usbReady()) applyLaunchSource("usb");
+      else refreshSourceUI();
       progress.style.display = "none";
       errorBox.style.display = "none";
-      setText(selectedFileName, "setup.drop");
-      zipInput.value = "";
-      folderInput.value = "";
-      resetFilesBtn.disabled = false;
-      setText(resetFilesBtn, "setup.resetFiles");
-    });
-  }
+      sourceCleanupPanel.hidden = true;
+      sourceManagementToggle.setAttribute("aria-expanded", "false");
+      sourceManagementToggle.textContent = "Manage game sources";
+      setRawText(selectedFileName, "Browser game copy deleted");
+    } catch (error) {
+      showError("errors.generic", { message: error?.message || String(error) });
+    } finally {
+      setImporting(false);
+    }
+  });
 
-  // No reset or second import while the worker writes.
-  let importing = false;
+  disconnectUsbBtn.addEventListener("click", () => {
+    if (!usbReady() || importing) return;
+    const confirmed = confirm(
+      "Disconnect the USB session and release its temporary RAM data? No files will be deleted from the USB drive."
+    );
+    if (!confirmed) return;
+
+    releaseOnDemandSource();
+    if (selectedLaunchSource === "usb") applyLaunchSource("opfs");
+    else refreshSourceUI();
+    sourceCleanupPanel.hidden = true;
+    sourceManagementToggle.setAttribute("aria-expanded", "false");
+    sourceManagementToggle.textContent = "Manage game sources";
+  });
+
+  originalModeBtn.addEventListener("click", () => applyLaunchSource("opfs"));
+  launchSourceSelect.addEventListener("change", () => applyLaunchSource(launchSourceSelect.value));
+  clickToPlayButton.addEventListener("click", () => applyLaunchSource(selectedLaunchSource));
+
+  // No reset or second import while a worker is active.
   const setImporting = (value) => {
     importing = value;
     zipInput.disabled = value;
@@ -384,7 +511,7 @@ async function initSetupFlow() {
     portableExportBtn.disabled = value;
     onDemandBtn.disabled = value;
     dropZone.classList.toggle("disabled", value);
-    if (resetFilesBtn) resetFilesBtn.disabled = value;
+    refreshSourceUI();
   };
 
   const ERROR_KEYS = {
@@ -403,14 +530,14 @@ async function initSetupFlow() {
   const runImport = (input, attempt = 0) => {
     if (attempt === 0) {
       releaseOnDemandSource();
+      applyLaunchSource("opfs");
       errorBox.style.display = "none";
       setImporting(true);
       progress.style.display = "block";
       setText(progressLabel, "progress.checking");
       progressPercent.textContent = "0%";
       progressBar.style.width = "0%";
-      setPlayAvailability(false);
-      setStorageStatus("status.missing", "missing");
+      refreshSourceUI();
     } else {
       setText(progressLabel, "progress.resuming");
     }
@@ -475,11 +602,8 @@ async function initSetupFlow() {
         progressPercent.textContent = "100%";
         setText(progressLabel, "progress.verifying");
         const { ready: isReady, reason } = await waitForGameReady();
-        setStorageStatus(
-          isReady ? "status.ready" : "status.missing",
-          isReady ? "ready" : "missing",
-        );
-        setPlayAvailability(isReady);
+        opfsReady = isReady;
+        applyLaunchSource("opfs");
         if (isReady) setText(progressLabel, "progress.complete");
         else setText(progressLabel, "progress.verifyFailed", { reason });
         finish();
@@ -509,6 +633,7 @@ async function initSetupFlow() {
     }));
 
     releaseOnDemandSource();
+    applyLaunchSource("usb");
     errorBox.style.display = "none";
     setImporting(true);
     progress.style.display = "block";
@@ -517,8 +642,7 @@ async function initSetupFlow() {
     setRawText(progressLabel, "Indexing selected USB files...");
     progressPercent.textContent = "0%";
     progressBar.style.width = "0%";
-    setPlayAvailability(false);
-    setStorageStatus("status.missing", "missing");
+    refreshSourceUI();
     setRawText(selectedFileName, folderName || "Selected USB folder");
 
     const worker = new OnDemandWorker();
@@ -528,8 +652,8 @@ async function initSetupFlow() {
       progress.style.display = "none";
       showError("errors.generic", { message });
       releaseOnDemandSource();
-      setPlayAvailability(false);
-      setStorageStatus("status.missing", "missing");
+      if (opfsReady) applyLaunchSource("opfs");
+      else refreshSourceUI();
       setImporting(false);
     };
 
@@ -566,15 +690,13 @@ async function initSetupFlow() {
       }
 
       if (message.type === "ready") {
-        window.DATA_PACKAGE = message.index;
-        window.__vcOnDemandPackage = { data: message.data, index: message.index };
-        window.__vcOnDemandMode = true;
+        activeOnDemandPackage = { data: message.data, index: message.index };
+        activeOnDemandFolderName = message.folderName || folderName || "USB folder";
+        applyLaunchSource("usb");
         progressBar.style.width = "100%";
         progressPercent.textContent = "100%";
         progress.style.display = "none";
-        storageStatus.dataset.state = "ready";
-        setRawText(storageStatus, "USB folder connected — additional resources are read when requested.");
-        setPlayAvailability(true);
+        refreshSourceUI();
         setImporting(false);
         const modeStatus = onDemandBtn.querySelector(".resource-mode-status");
         if (modeStatus) modeStatus.textContent = "USB SOURCE READY";
@@ -593,6 +715,7 @@ async function initSetupFlow() {
   const runPortableImport = (file) => {
     if (!file || importing) return;
     releaseOnDemandSource();
+    applyLaunchSource("opfs");
     errorBox.style.display = "none";
     setImporting(true);
     progress.style.display = "block";
@@ -601,8 +724,7 @@ async function initSetupFlow() {
     setText(progressLabel, "progress.checking");
     progressPercent.textContent = "0%";
     progressBar.style.width = "0%";
-    setPlayAvailability(false);
-    setStorageStatus("status.missing", "missing");
+    refreshSourceUI();
     setRawText(selectedFileName, file.name);
 
     const worker = new Worker(new URL("./convert/portable-worker.js", import.meta.url), { type: "module" });
@@ -643,8 +765,8 @@ async function initSetupFlow() {
           progressPercent.textContent = "100%";
           setText(progressLabel, "progress.verifying");
           const { ready, reason } = await waitForGameReady();
-          setStorageStatus(ready ? "status.ready" : "status.missing", ready ? "ready" : "missing");
-          setPlayAvailability(ready);
+          opfsReady = ready;
+          applyLaunchSource("opfs");
           if (ready) setRawText(progressLabel, "Portable OPFS restored. Ready to play.");
           else setRawText(progressLabel, "Restore completed but verification failed: " + reason);
         } catch (error) {
@@ -657,7 +779,7 @@ async function initSetupFlow() {
     worker.postMessage({ file });
   };
 
-  setPlayAvailability(false);
+  refreshSourceUI();
 
   if (
     !("serviceWorker" in navigator) ||
@@ -781,14 +903,14 @@ async function initSetupFlow() {
 
   const { ready, reason } = await waitForGameReady(2, 150);
   console.log("[setup] game ready in OPFS:", ready, reason || "");
+  opfsReady = ready;
   if (ready) {
-    setStorageStatus("status.ready", "ready");
-    setPlayAvailability(true);
+    applyLaunchSource("opfs");
     progress.style.display = "none";
     return;
   }
 
-  setStorageStatus("status.missing", "missing");
+  refreshSourceUI();
 
   console.log("[setup] waiting for file selection");
 }
