@@ -218,18 +218,15 @@ async function waitForGameReady(retries = 6, delayMs = 400) {
 }
 
 async function clearGameFiles() {
-  // Clear OPFS: delete all known directories and the marker file
-  try {
-    const root = await navigator.storage.getDirectory();
-    for (const name of [...GAME_ENTRIES, IMPORT_TMP, IMPORT_JOURNAL]) {
-      try {
-        await root.removeEntry(name, { recursive: true });
-      } catch {
-        // entry may not exist
-      }
+  // Remove only the browser's imported game package. Saves and settings live
+  // separately; USB files are never touched by this operation.
+  const root = await navigator.storage.getDirectory();
+  for (const name of [...GAME_ENTRIES, IMPORT_TMP, IMPORT_JOURNAL]) {
+    try {
+      await root.removeEntry(name, { recursive: true });
+    } catch (error) {
+      if (error?.name !== "NotFoundError") throw error;
     }
-  } catch (err) {
-    console.warn("[reset] OPFS clear failed:", err);
   }
 }
 
