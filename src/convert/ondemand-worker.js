@@ -23,7 +23,10 @@ function postProgress(phase, done, total = 0, detail = "") {
 async function fetchRevcFiles() {
   const output = new Map();
   for (const path of manifest.revcFiles) {
-    const response = await fetch(`${BASE}revc/${path}`);
+    // Inline workers run from a blob: URL. Resolve bundled public assets
+    // against the page origin so fetch() always receives an absolute URL.
+    const url = new URL(`${BASE}revc/${path}`, self.location.origin).href;
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`Could not load built-in reVC file ${path}: HTTP ${response.status}`);
     output.set(path, new Uint8Array(await response.arrayBuffer()));
   }
