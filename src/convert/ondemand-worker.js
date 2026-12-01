@@ -43,7 +43,17 @@ async function prepare(handle) {
 
   const { missing } = await validateInstall(install, null);
   if (missing.length) {
-    throw new Error("The selected folder is missing required files: " + missing.join(", "));
+    const related = source.paths
+      .filter((path) => /handling\\.cfg$/i.test(path) || /(^|[\\\\/])data([\\\\/]|$)/i.test(path))
+      .slice(0, 30);
+    const detectedRoot = [...install.keys()].slice(0, 12);
+    throw new Error(
+      "Required files were not matched: " + missing.join(", ") +
+      "\\nDetected folder: " + (handle.name || "(unknown)") +
+      "\\nData/handling paths seen: " + (related.join(" | ") || "(none)") +
+      "\\nIndexed paths: " + (detectedRoot.join(" | ") || "(none)") +
+      "\\nPlease send this full diagnostic message."
+    );
   }
 
   const real = (path) => {
