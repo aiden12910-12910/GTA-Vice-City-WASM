@@ -29,17 +29,43 @@ const REQUIRED = [
   "text/american.gxt",
 ];
 
-// Lower-case path -> source path; the root is wherever models/gta3.img is.
+// Canonicalize browser-provided relative paths before matching. Some file
+// providers expose backslashes, leading "./", or repeated separators.
+function normalizeInstallPath(path) {
+  return String(path)
+    .replace(/\\/g, "/")
+    .replace(/\/+/g, "/")
+    .replace(/^\.\/+/, "")
+    .replace(/^\/+|\/+$/g, "")
+    .toLowerCase();
+}
+
+// Lower-case path -> original source path; locate the install root by the
+// required models archive rather than assuming the selected folder's name.
 export function indexInstall(paths) {
-  const marker = paths.find((p) => /(^|\/)models\/gta3\.img$/i.test(p));
+  const normalized = paths.map((original) => ({
+    original,
+    path: normalizeInstallPath(original),
+  }));
+  const marker = normalized.find(({ path }) => /(^|\/)models\/gta3\.img$/.test(path));
   if (!marker) return null;
-  const root = marker.slice(0, marker.length - "models/gta3.img".length);
+
+  const root = marker.path.slice(0, -"models/gta3.img".length);
   const index = new Map();
-  for (const p of paths) {
-    if (p.toLowerCase().startsWith(root.toLowerCase())) {
-      index.set(p.slice(root.length).toLowerCase(), p);
+  for (const entry of normalized) {
+    if (entry.path.startsWith(root)) {
+      index.set(entry.path.slice(root.length), entry.original);
     }
   }
+
+  // Recover an unambiguous required path if a browser/provider unexpectedly
+  // prefixes an individual entry differently from its sibling files.
+  for (const required of REQUIRED) {
+    if (index.has(required)) continue;
+    const matches = normalized.filter(({ path }) => path === required || path.endsWith("/" + required));
+    if (matches.length === 1) index.set(required, matches[0].original);
+  }
+
   return index;
 }
 
