@@ -43,17 +43,12 @@ async function prepare(handle) {
 
   const { missing } = await validateInstall(install, null);
   if (missing.length) {
-    const related = source.paths
-      .filter((path) => /handling\.cfg$/i.test(path) || /(^|[\\/])data([\\/]|$)/i.test(path))
-      .slice(0, 30);
-    const detectedRoot = [...install.keys()].slice(0, 12);
-    throw new Error(
-      "Required files were not matched: " + missing.join(", ") +
-      "\nDetected folder: " + (handle.name || "(unknown)") +
-      "\nData/handling paths seen: " + (related.join(" | ") || "(none)") +
-      "\nIndexed paths: " + (detectedRoot.join(" | ") || "(none)") +
-      "\nPlease send this full diagnostic message."
-    );
+    if (missing.includes("data/handling.cfg")) {
+      throw new Error(
+        "On-Demand mode is not supported for this Windows Chrome setup: Chrome blocks access to .cfg files through its folder-access safety rules. Your game file is present, but the browser will not expose it to this mode. Use Original Mode (Choose folder or ZIP) instead. This does not modify your USB files."
+      );
+    }
+    throw new Error("The selected folder is missing required files: " + missing.join(", "));
   }
 
   const real = (path) => {
