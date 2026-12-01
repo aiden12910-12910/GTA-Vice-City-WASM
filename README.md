@@ -16,6 +16,7 @@ Only use files you have permission to use. This project does not provide or dist
 - **Experimental cheats.** Cheat controls are marked TEST and may not work yet.
 - **Touch controls.** On-screen controls for phones and tablets.
 - **Controller support.** Pair a controller and press any button to play.
+- **USB On-Demand mode (experimental).** Read additional game assets from a selected USB folder without importing them into OPFS.
 - **Install it as an app.** Add it to your desktop or home screen from the browser.
 
 ## How it works
@@ -26,6 +27,14 @@ Only use files you have permission to use. This project does not provide or dist
 4. Click **Start to play** and the game loads entirely from your device
 
 Your imported data persists between sessions so you only need to import once unless you clear browser storage.
+
+### USB On-Demand mode (experimental)
+
+On a supported desktop browser, choose **On-Demand Mode** and select the folder that contains the PC game's `models`, `data`, `Audio` and `TEXT` directories. Grant read-only access and keep the USB drive connected while playing. Select the folder again after a page reload.
+
+This mode does not copy game assets into OPFS. There is one important engine limitation: the prebuilt WASM engine still requires the 1,940 core package entries to be prepared in RAM at launch. Other IMG and audio assets are read from the selected folder when the engine requests them. This is a hybrid USB mode, not full lazy loading of every file. If the core package does not fit in available memory, use Original Mode or a device with more RAM.
+
+USB On-Demand requires a current desktop Chrome or Edge browser on HTTPS with the File System Access API. Original Mode remains available and unchanged.
 
 The site only hosts the engine (`public/engine/`) and a few files from the reVC project (`public/revc/`), such as controller button icons and `revc.ini`. Everything from the game comes from your own install.
 
@@ -49,9 +58,10 @@ If your download is a `.rar` or `.7z`, unpack it first. *Reset game data* also d
 
 ## Requirements
 
-- A modern desktop browser with WebAssembly + OPFS + Service Worker support
-- Recommended: Chrome 110+, Firefox 111+, or Safari 16.4+
-- GTA: Vice City for PC installed (about 1.5 GB), and about 1.2 GB of free browser storage for the game
+- A modern browser with WebAssembly + Service Worker support
+- Original Mode: OPFS support and about 1.2 GB of free browser storage for the game
+- USB On-Demand Mode: current desktop Chrome or Edge on HTTPS; keep the USB drive connected during play
+- GTA: Vice City for PC installed (about 1.5 GB); On-Demand also needs enough RAM for the core package
 
 ## Running locally
 
@@ -73,8 +83,9 @@ node scripts/convert-pc.mjs "<path to GTA Vice City>" out/
 - **Vite** — dev server and build tool
 - **WebAssembly** — game engine compiled from C++ via Emscripten
 - **OPFS** (Origin Private File System) — stores the converted game data locally in the browser
-- **Service Worker** — intercepts fetch requests to serve game files from OPFS
-- **Web Worker** — converts the game install off the main thread (`src/convert/`, MP3 encoding with [lamejs](https://github.com/zhuker/lamejs))
+- **Service Worker** — serves imported files from OPFS and proxies On-Demand asset requests to the USB reader
+- **Web Workers** — convert/import game files and read USB assets off the main thread (`src/convert/`, MP3 encoding with [lamejs](https://github.com/zhuker/lamejs))
+- **File System Access API** — grants the page read-only access to the selected USB folder
 
 ## Credits
 
